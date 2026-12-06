@@ -1,4 +1,8 @@
-
+# We'll investigate:
+# 1. Which numerical features differ between legitimate and fraudulent customers?
+# 2. Which categorical values have higher fraud rates?
+# 3. Are there any features that appear to have no relationship with fraud?
+# 4. Are our fraud examples too few to draw reliable conclusions?
 from pathlib import Path
 
 import numpy as np
