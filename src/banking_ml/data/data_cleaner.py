@@ -1,43 +1,41 @@
-"""Utilities for cleaning tabular banking data."""
 
+"""Utilities for cleaning transaction-level banking data."""
 
 import pandas as pd
 
 
 def clean_data(df):
     """
-    Perform basic data cleaning.
+    Perform basic cleaning on transaction-level banking data.
 
     Important:
     - Does not perform missing-value imputation.
     - Does not remove outliers.
-    - Does not remove customer records based on assumptions.
+    - Does not remove transactions based on assumptions.
+    - Does not remove repeated customer IDs.
+    - Does not modify fraud labels.
     """
 
     df = df.copy()
 
-    print("\nStarting data cleaning...")
+    print("\nStarting transaction data cleaning...")
 
     # 1. Remove exact duplicate records
     duplicates_before = df.duplicated().sum()
 
-    df = df.drop_duplicates()
+    df = df.drop_duplicates().copy()
 
-    print(f"Duplicate records removed: {duplicates_before}")
+    print(f"Exact duplicate records removed: {duplicates_before}")
 
     # 2. Standardize categorical columns
     categorical_columns = [
-        "gender",
-        "city",
-        "employment_status",
-        "loan_type",
-        "customer_segment"
+        "merchant_category",
+        "transaction_location",
+        "payment_channel"
     ]
 
     for column in categorical_columns:
-
         if column in df.columns:
-
             df[column] = (
                 df[column]
                 .astype("string")
@@ -47,40 +45,32 @@ def clean_data(df):
 
     # 3. Convert numeric columns
     numeric_columns = [
+        "transaction_id",
         "customer_id",
-        "age",
-        "annual_income",
-        "monthly_expenses",
-        "account_balance",
-        "credit_score",
-        "credit_card_count",
-        "loan_amount",
-        "interest_rate",
-        "years_with_bank",
-        "transaction_count",
-        "avg_transaction_amount",
-        "savings_balance",
+        "transaction_amount",
+        "transactions_last_hour",
+        "avg_customer_transaction_amount",
+        "amount_deviation_ratio",
+        "unusual_location_flag",
+        "unusual_time_flag",
+        "high_velocity_flag",
         "fraud_flag"
     ]
 
     for column in numeric_columns:
-
         if column in df.columns:
-
             df[column] = pd.to_numeric(
                 df[column],
                 errors="coerce"
             )
 
-    # 4. Convert last_login_date into datetime
-    if "last_login_date" in df.columns:
-
-        df["last_login_date"] = pd.to_datetime(
-            df["last_login_date"],
+    # 4. Convert transaction timestamp
+    if "transaction_timestamp" in df.columns:
+        df["transaction_timestamp"] = pd.to_datetime(
+            df["transaction_timestamp"],
             errors="coerce"
         )
 
-    print("Basic data cleaning completed.")
+    print("Transaction data cleaning completed.")
 
     return df
-

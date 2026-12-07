@@ -1,62 +1,60 @@
 
+import numpy as np
 import pandas as pd
 
 
-def create_features(df, reference_date):
-
+def create_features(df):
     """
-    Create additional banking features.
+    Create transaction-level features for banking fraud detection.
 
-    Parameters:
-        df: Validated customer dataset.
-        reference_date: Date representing the dataset snapshot.
-
-    Returns:
-        DataFrame containing original and engineered features.
+    The fraud_flag is retained as the target.
+    Identifier columns are retained for traceability but
+    will not be used as model input features.
     """
 
     df = df.copy()
 
-    print("\nStarting feature engineering...")
+    print("\nStarting transaction feature engineering...")
 
-    # 1. Convert last login date
-    df["last_login_date"] = pd.to_datetime(
-        df["last_login_date"],
+    # 1. Convert transaction timestamp to datetime
+    df["transaction_timestamp"] = pd.to_datetime(
+        df["transaction_timestamp"],
         errors="coerce"
     )
 
-    # 2. Calculate days since last login
-    reference_date = pd.Timestamp(reference_date)
-
-    df["days_since_last_login"] = (
-        reference_date - df["last_login_date"]
-    ).dt.days
-
-    # 3. Calculate monthly income
-    monthly_income = df["annual_income"] / 12
-
-    # 4. Monthly expense-to-income ratio
-    df["monthly_expense_to_income_ratio"] = (
-        df["monthly_expenses"] /
-        monthly_income.where(monthly_income > 0)
+    # 2. Extract the transaction hour (0-23)
+    df["transaction_hour"] = (
+        df["transaction_timestamp"].dt.hour
     )
 
-    # 5. Loan-to-annual-income ratio
-    df["loan_to_annual_income_ratio"] = (
-        df["loan_amount"] /
-        df["annual_income"].where(df["annual_income"] > 0)
+    # 3. Extract the day of the week
+    # Monday = 0, Sunday = 6
+    df["transaction_day_of_week"] = (
+        df["transaction_timestamp"].dt.dayofweek
     )
 
-    # 6. Savings-to-annual-income ratio
-    df["savings_to_annual_income_ratio"] = (
-        df["savings_balance"] /
-        df["annual_income"].where(df["annual_income"] > 0)
+    # 4. Identify weekend transactions
+    df["is_weekend"] = (
+        df["transaction_day_of_week"] >= 5
+    ).astype("int8")
+
+    # 5. Extract the transaction month
+    df["transaction_month"] = (
+        df["transaction_timestamp"].dt.month
     )
 
-    # 7. Remove original date column
-    # We have already extracted useful information from it.
-    df = df.drop(columns=["last_login_date"])
+    # 6. Reduce the skew in transaction amounts
+    # log1p(x) calculates log(1 + x)
+    df["log_transaction_amount"] = np.log1p(
+        df["transaction_amount"]
+    )
 
-    print("Feature engineering completed.")
+    # 7. Remove the original timestamp after extracting
+    # the useful time-based information
+    df = df.drop(
+        columns=["transaction_timestamp"]
+    )
+
+    print("Transaction feature engineering completed.")
 
     return df

@@ -1,6 +1,4 @@
 
-import pandas as pd
-
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
@@ -36,6 +34,9 @@ def build_preprocessor(X_train):
     print("\nCategorical columns:")
     print(categorical_columns)
 
+    if not numerical_columns and not categorical_columns:
+        raise ValueError("No numerical or categorical features found.")
+
     # 3. Numerical preprocessing pipeline
     numerical_pipeline = Pipeline(
         steps=[
@@ -65,19 +66,28 @@ def build_preprocessor(X_train):
     )
 
     # 5. Combine both pipelines
-    preprocessor = ColumnTransformer(
-        transformers=[
+    transformers = []
+
+    if numerical_columns:
+        transformers.append(
             (
                 "numerical",
                 numerical_pipeline,
                 numerical_columns
-            ),
+            )
+        )
+
+    if categorical_columns:
+        transformers.append(
             (
                 "categorical",
                 categorical_pipeline,
                 categorical_columns
             )
-        ],
+        )
+
+    preprocessor = ColumnTransformer(
+        transformers=transformers,
         remainder="drop"
     )
 
